@@ -12,5 +12,6 @@ outputs/checkpoints/
 *.pth
 ~$*.docx
 ~$*.xlsx
+*:Zone.Identifier
 .DS_Store
 Thumbs.db

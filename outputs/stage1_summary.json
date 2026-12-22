@@ -1,0 +1,162 @@
+{
+  "stage": "stage1_ingest",
+  "status": "ok",
+  "exit_code": 0,
+  "warnings": [],
+  "error": null,
+  "counts": {
+    "manifest_rows": 1036,
+    "busi": {
+      "raw_total": 780,
+      "raw_by_class": {
+        "benign": 437,
+        "malignant": 210,
+        "normal": 133
+      },
+      "multi_mask_count": 17,
+      "dedup": {
+        "t_dup": 4,
+        "total_clusters": 627,
+        "conflict_clusters": 8,
+        "dropped_conflict": 18,
+        "dropped_same_class": 143,
+        "dropped_exact_same_class": 0
+      },
+      "kept_total": 619,
+      "kept_by_class": {
+        "benign": 332,
+        "malignant": 193,
+        "normal": 94
+      },
+      "tdup_curve": [
+        {
+          "t_dup": 0,
+          "kept": 735,
+          "conflict_clusters": 3,
+          "dropped_conflict": 6
+        },
+        {
+          "t_dup": 1,
+          "kept": 735,
+          "conflict_clusters": 3,
+          "dropped_conflict": 6
+        },
+        {
+          "t_dup": 2,
+          "kept": 653,
+          "conflict_clusters": 7,
+          "dropped_conflict": 16
+        },
+        {
+          "t_dup": 3,
+          "kept": 653,
+          "conflict_clusters": 7,
+          "dropped_conflict": 16
+        },
+        {
+          "t_dup": 4,
+          "kept": 619,
+          "conflict_clusters": 8,
+          "dropped_conflict": 18
+        },
+        {
+          "t_dup": 5,
+          "kept": 619,
+          "conflict_clusters": 8,
+          "dropped_conflict": 18
+        },
+        {
+          "t_dup": 6,
+          "kept": 598,
+          "conflict_clusters": 8,
+          "dropped_conflict": 18
+        }
+      ],
+      "folds": {
+        "fold_0": {
+          "normal": 19,
+          "benign": 67,
+          "malignant": 38
+        },
+        "fold_1": {
+          "normal": 19,
+          "benign": 67,
+          "malignant": 38
+        },
+        "fold_2": {
+          "normal": 19,
+          "benign": 66,
+          "malignant": 39
+        },
+        "fold_3": {
+          "normal": 19,
+          "benign": 66,
+          "malignant": 39
+        },
+        "fold_4": {
+          "normal": 18,
+          "benign": 66,
+          "malignant": 39
+        }
+      }
+    },
+    "breast": {
+      "has_xlsx": true,
+      "raw_total": 256,
+      "raw_by_class": {
+        "benign": 154,
+        "malignant": 98,
+        "normal": 4
+      },
+      "kept_external_total": 252,
+      "kept_by_class": {
+        "benign": 154,
+        "malignant": 98
+      },
+      "excluded_normal": 4,
+      "cases_with_other_masks": 7
+    },
+    "cross_dataset_phash_hits": [],
+    "oversized_gt_bbox_gt_65pct": [
+      {
+        "scan_id": "busi_malignant_164",
+        "dataset": "BUSI",
+        "orig_class": "malignant",
+        "is_multi_mask": false,
+        "gt_bbox_area_frac": 0.727386,
+        "nroi_area_frac": 0.218292
+      },
+      {
+        "scan_id": "busi_malignant_165",
+        "dataset": "BUSI",
+        "orig_class": "malignant",
+        "is_multi_mask": false,
+        "gt_bbox_area_frac": 0.679321,
+        "nroi_area_frac": 0.274841
+      },
+      {
+        "scan_id": "busi_benign_141",
+        "dataset": "BUSI",
+        "orig_class": "benign",
+        "is_multi_mask": false,
+        "gt_bbox_area_frac": 0.677002,
+        "nroi_area_frac": 0.282227
+      },
+      {
+        "scan_id": "busi_malignant_031",
+        "dataset": "BUSI",
+        "orig_class": "malignant",
+        "is_multi_mask": false,
+        "gt_bbox_area_frac": 0.666931,
+        "nroi_area_frac": 0.28447
+      }
+    ],
+    "top_border_guard_collisions": 6
+  },
+  "artifacts": {
+    "manifest_csv": "data/splits/manifest.csv",
+    "processed_dir": "data/processed",
+    "audit_figure": "outputs/figures/stage1_dedup_audit.png",
+    "conflict_figure": "outputs/figures/stage1_conflict_samples.png"
+  }
+}

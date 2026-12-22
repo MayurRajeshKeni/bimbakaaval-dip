@@ -1,0 +1,71 @@
+# Development Log — BimbaKaaval
+
+# Development Log - Session 2026-12-22
+
+## 1. What Was Built Today (High-Level Summary)
+- Audited the project workspace, `requirements.txt`, git state (`129520a`), and [BimbaKaaval_BCSE403L_Review1_Report_Final.docx](docs/BimbaKaaval_BCSE403L_Review1_Report_Final.docx) (Sections 3.1–3.5, Algorithms 1–4).
+- Performed a complete read-only inspection of both raw zip archives (`kaggle_BUSI_dataset.zip` and `BrEaST-Lesions_USG-images_and_masks-Dec-15-2023.zip`), verifying counts, naming patterns, image/mask modes, color channels, multi-mask overlaps, and SHA-256 / 64-bit pHash duplicates.
+- Simulated BUSI pHash union-find deduplication across `T_dup ∈ {0, 2, 4, 6}` and locked Stage 1 defaults (`T_dup = 4`, drop cross-class conflict clusters, union multi-masks, stream zips read-only, corner-clamped `m = 4 px` guard box).
+- Set up the full Prahari-style project documentation and AI workflow suite: `PRD.md`, `Architecture.md`, `Design.md`, `RUNBOOK.md`, `README.md`, `Phases.md`, `Rules.md`, `Memory.md`, `DEVLOG.md`, and `UPDATE_PROMPT.md`.
+
+## 2. Significance & Engineering Purpose
+Running a strict data audit **before** writing ingestion code uncovered four real-world traps that would have silently corrupted downstream CAD and watermarking experiments:
+1. **Missing BrEaST clinical spreadsheet:** The TCIA PNG zip contains 0 non-PNG files, meaning external 2-class evaluation cannot map `case001..case256` to `benign`/`malignant` until the separate `.xlsx` is downloaded.
+2. **Label-conflicting duplicates in BUSI:** `benign (433)` and `malignant (145)` are byte-identical (SHA-256), and 8 connected components mix classes at `T_dup = 4`. Naive splitting leaks exact copies across train/test; greedy dedup biases toward `benign` alphabetically.
+3. **Mixed mask encodings & transparent alpha:** BUSI mixes mode `'1'`, `'RGB'`, and 2 `'RGBA'` masks, while BrEaST `case010_tumor.png` has alpha `75` with binary `{0, 255}` RGB. All 256 BrEaST images are `RGBA` with semi-transparent border pixels.
+4. **Algorithm 2 guard-box clamping edge case:** Clamping `w + 2m` directly shifts the right/bottom box border when `x < m` or `y < m`; corner clamping preserves the exact guarded region.
+
+Establishing `Architecture.md`, `Rules.md`, and `Memory.md` now guarantees that Stages 1–5 share immutable `.npz`/`manifest.csv` contracts and never report fabricated metrics.
+
+## 3. Core Code Concepts Explained Simply
+- **Key Functions / Methods (used in audit & planned for `stage1_ingest.py`):**
+  - `zipfile.ZipFile` read-only streaming into `io.BytesIO` → `PIL.Image.open` avoids mutating `data/raw/` or duplicating 270 MB of PNGs.
+  - `imagehash.phash(im, hash_size=8)` produces a 64-bit DCT perceptual hash invariant to minor contrast/scaling tweaks.
+  - Union-Find (Disjoint Set Union with path compression) groups near-duplicate scans transitively when `HammingDistance(h_i, h_j) ≤ T_dup`, exposing multi-hop conflict clusters.
+- **Time & Space Complexity:**
+  - Pairwise 64-bit pHash clustering over $N$ scans: $O(N^2)$ time (`780 × 779 / 2 ≈ 303k` comparisons, < 1 second on CPU) and $O(N)$ space for hashes + DSU parent array.
+  - Union-Find operations with path compression: $O(\alpha(N))$ amortized per merge/find.
+- **Why Not the Naive Way?**
+  - *Greedy single-pass dedup (report Alg 1 literal):* Depends on iteration order! Iterating `benign` before `malignant` silently keeps the `benign` label on `benign (433)` == `malignant (145)` instead of discarding ambiguous conflicting scans.
+  - *Bicubic resize on masks:* Introduces intermediate gray values (`0..255`) along contours, corrupting tight bounding boxes and binary ROI/NROI partitioning — always use `INTER_NEAREST`.
+  - *Reading mask alpha channel:* Breaks on `case010_tumor.png` (alpha=`75`) and `RGB` masks without alpha — RGB `> 127` works uniformly across all BUSI and BrEaST masks.
+
+## 4. Viva / Interview Quick-Check
+1. **Q:** Why did we pick `T_dup = 4` for 64-bit pHash deduplication on BUSI instead of `0` or `6`?
+   **A:** At `T_dup = 0`, 41 near-duplicate pairs (including 5 extra cross-class conflict components) leak past exact hash matching; at `T_dup = 4`, cross-class conflict clusters plateau at 8 components (18 scans dropped, identical at `T_dup = 6`) while retaining `619` unique scans (`332` benign, `193` malignant, `94` normal) for balanced 5-fold stratified CV.
+2. **Q:** Why must `img_raw_u8` be stored in Stage 1's `.npz` instead of only the despeckled `I_final`?
+   **A:** Experiments 1 and 2 explicitly benchmark `Raw`, `Lee`, `Frost`, `SRAD`, and inverted `CLAHE → Despeckle` on identical un-restored `256×256` inputs; storing only `I_final` would prevent fair ablation without re-ingesting raw zips.
+3. **Q:** Why is `m = 4 px` chosen as the guard margin around the ROI bounding box in Stage 3?
+   **A:** On a `256×256` image, a 2-level 2D Haar DWT produces `64×64` detail sub-bands (`LH2`, `HL2`) where each wavelet coefficient spans a `4×4 px` spatial block; padding by `m = 4 px` puts at least one full wavelet coefficient span between NROI embedding taps and diagnostic ROI pixels.
+
+---
+
+# Development Log - Session 2026-12-22 (Stage 1 Execution & Verification)
+
+## 1. What Was Built Today (High-Level Summary)
+- Verified `data/raw/BrEaST-Lesions-USG-clinical-data-Dec-15-2023.xlsx` (`256 × 21`, `154` benign / `98` malignant / `4` normal, `7` `&`-delimited `Mask_other_filename` rows matching zip entries 100%).
+- Implemented and executed `src/stage1_ingest.py` (`--t-dup 4 --guard-margin 4 --seed 42`), generating `1,036` compressed `.npz` archives (`57 MB`), `data/splits/manifest.csv` (`1,036` rows), `outputs/stage1_summary.json`, `outputs/figures/stage1_dedup_audit.png`, and `outputs/figures/stage1_conflict_samples.png`.
+- Wrote and passed `tests/test_stage1_ingest.py` (`6/6` tests OK in `2.315s`).
+- Visually inspected all 8 dropped BUSI cross-class conflict clusters (18 scans) — every single cluster is an authentic duplicate image with conflicting labels — and fixed minor legend spacing in panel (c) of `stage1_dedup_audit.png`.
+
+## 2. Significance & Engineering Purpose
+Stage 1 establishes the single immutable source of truth (`manifest.csv` + `data/processed/*.npz`) for Stages 2–5. Joining BrEaST metadata verified exact 1:1 alignment with zip masks, cross-dataset pHash checking confirmed **0** near-duplicate collisions between BUSI and BrEaST, and flagging `4` oversized GT bboxes (`>65%` frame) plus `6` top-border guard collisions (`guard_bbox_y == 0`) gives Stage 5 advance visibility into NROI capacity and header-placement edge cases.
+
+## 3. Core Code Concepts Explained Simply
+- **Key Functions / Methods:**
+  - `composite_rgba_on_black` & `decode_mask_to_binary` normalize heterogeneous PNG encodings (`RGB`, `RGBA`, mode `'1'`) uniformly without touching alpha on masks.
+  - `compute_guard_bbox` fixes Algorithm 2's clamping edge case by clamping `(x1, y1, x2, y2)` corners instead of `w + 2m`.
+  - `cluster_phash_records` runs union-find over 64-bit integer XOR popcounts (`(hi ^ hj).bit_count() <= t_dup`) and removes entire cross-class conflict components.
+- **Time & Space Complexity:**
+  - Full ingestion (`1,036` PNGs + mask decoding + resizing + compression): $O(N \cdot H \cdot W)$ time, ~22 seconds total on CPU, `57 MB` on disk.
+  - Pairwise pHash dedup & cross-dataset check: $O(N^2)$ bitwise XOR/popcounts (<1 s in Python).
+- **Why Not the Naive Way?**
+  - Skipping visual verification of dropped clusters risks discarding genuinely distinct scans; rendering `stage1_conflict_samples.png` confirmed all 8 dropped clusters (`G23`–`G89`, including `d=4` pair `G81`) are true duplicates with conflicting diagnoses.
+
+## 4. Viva / Interview Quick-Check
+1. **Q:** Why did we assert `guard_bbox_y == 0` counts in Stage 1?
+   **A:** Stage 5 embeds the blind 64-bit ROI recovery header in fixed top-border NROI coefficients of `LH2`/`HL2`; knowing up front that `6` lesion scans touch the top guard border lets Stage 5 handle header placement safely without overwriting tumor pixels.
+2. **Q:** How does `tests/test_stage1_ingest.py` guarantee zero leakage across CV folds?
+   **A:** It verifies every `dup_conflict_class=True` row is excluded and checks all $\binom{619}{2}$ pairs among kept BUSI scans to assert `HammingDistance(phash_i, phash_j) > 4`.
+3. **Q:** Why is `pixel_size`, `birads`, and `verification` included in `manifest.csv` for BrEaST?
+   **A:** They enable downstream subgroup/error analysis (e.g., checking whether CAD errors cluster on biopsy-confirmed vs follow-up lesions or specific BI-RADS grades) without re-joining the Excel file.
