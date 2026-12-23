@@ -1,0 +1,160 @@
+{
+  "stage": "attacks_smoke",
+  "status": "ok",
+  "exit_code": 0,
+  "warnings": [],
+  "error": null,
+  "counts": {
+    "demo_scan_id": "busi_malignant_013",
+    "n_attacks": 16,
+    "attacks": {
+      "clean": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "psnr_vs_clean": null
+      },
+      "jpeg_qf90": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "psnr_vs_clean": 41.979
+      },
+      "jpeg_qf75": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "psnr_vs_clean": 37.738
+      },
+      "jpeg_qf50": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "psnr_vs_clean": 34.993
+      },
+      "gauss_sigma_0.01": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "psnr_vs_clean": 39.921
+      },
+      "gauss_sigma_0.02": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "psnr_vs_clean": 33.934
+      },
+      "gauss_sigma_0.03": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "psnr_vs_clean": 30.438
+      },
+      "copymove_q1": {
+        "gt_tampered_quadrants": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "psnr_vs_clean": 24.732
+      },
+      "copymove_q2": {
+        "gt_tampered_quadrants": [
+          false,
+          true,
+          false,
+          false
+        ],
+        "psnr_vs_clean": 25.318
+      },
+      "copymove_q3": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          true,
+          false
+        ],
+        "psnr_vs_clean": 23.135
+      },
+      "copymove_q4": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          false,
+          true
+        ],
+        "psnr_vs_clean": 23.872
+      },
+      "erase_q1": {
+        "gt_tampered_quadrants": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "psnr_vs_clean": 26.618
+      },
+      "erase_q2": {
+        "gt_tampered_quadrants": [
+          false,
+          true,
+          false,
+          false
+        ],
+        "psnr_vs_clean": 27.385
+      },
+      "erase_q3": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          true,
+          false
+        ],
+        "psnr_vs_clean": 25.095
+      },
+      "erase_q4": {
+        "gt_tampered_quadrants": [
+          false,
+          false,
+          false,
+          true
+        ],
+        "psnr_vs_clean": 27.578
+      },
+      "combo_cm_q1_erase_q4": {
+        "gt_tampered_quadrants": [
+          true,
+          false,
+          false,
+          true
+        ],
+        "psnr_vs_clean": 22.912
+      }
+    }
+  },
+  "artifacts": {
+    "attack_grid_figure": "outputs/figures/exp4_attack_grid.png"
+  }
+}

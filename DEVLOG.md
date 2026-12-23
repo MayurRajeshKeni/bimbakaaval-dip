@@ -105,3 +105,39 @@ Separating **`despeckled` (pre-CLAHE)** from **`final` (`Despeckle→CLAHE`)** a
    **A:** CLAHE intentionally remaps local brightness histograms relative to the un-enhanced reference, which increases mean-squared intensity error (lowering PSNR). Pre-CLAHE `despeckled` jumps to **`25.00 dB`** PSNR and **`0.6788`** SSIM, isolating the despeckler's true fidelity gain.
 3. **Q:** Why did `tests/test_stage2_restore.py` catch a real bug that our full-dataset run didn't trigger?
    **A:** Real ultrasound scans always have non-zero Haar detail, so `pywt.threshold` never hit `thr == 0.0`; testing synthetic flat/zero inputs exposed PyWavelets' `0/0 → NaN` edge case, which we guarded cleanly.
+
+---
+
+# Development Log - Session 2026-12-23 (Stage 3 Segmentation, Handoff Bundles & Exp 4 Attack Engine)
+
+## 1. What Was Built Today (High-Level Summary)
+- Implemented and ran `src/stage3_segment.py` (Algorithm 2: `blockSize=35` Gaussian adaptive threshold, valid-sector mask for BrEaST corners, `open disk(3)`, `close disk(5)`, distance-transform marker-controlled watershed on Sobel gradient, fixed `(64, 64, 128, 128)` ROI for Normal, corner-clamped `m = 4 px` `B_guard` & `M_NROI`).
+- Exported `871` unified handoff bundles (`217 MB`) under `data/processed/bundles/{BUSI,BrEaST}/<scan_id>.npz` matching HariPrannav's exact handoff contract (`img_raw`, `img_despeckled`, `img_despeckle_first`, `img_clahe_first` as `float32 [0,1]`; `m_roi_*`, `m_nroi_*` as `uint8 {0,1}`; `bbox_*`, `guard_*` as `int32 (4,)`).
+- Logged honest Auto-Watershed Dice/IoU vs GT-ROI in `outputs/tables/exp2_seg_dice.csv` (`ALL n=777`: mean Dice `0.1437`, IoU `0.0982`, `0` fallbacks, median NROI `0.939` Auto / `0.895` GT; top-border collisions `2` Auto / `6` GT) and generated/polished `outputs/figures/exp2_roi_guard_overlay.png`.
+- Implemented `src/attacks.py` exposing `apply_attack_suite(img_wm, bbox, seed=42)` with `16` deterministic attacks (`clean`, in-memory JPEG QF 90/75/50, Gauss `σ = 0.01–0.03`, single-quadrant copy-move & erase `Q1..Q4`, combo `Q1+Q4`), fixed a `str >= float` CSV filter bug in its CLI demo, and generated `outputs/figures/exp4_attack_grid.png` + `outputs/attacks_smoke_summary.json`.
+- Added `tests/test_stage3_segment.py` and `tests/test_attacks.py`. Full suite passes **`15/15` in `2.460s`**.
+
+## 2. Significance & Engineering Purpose
+This session finishes **100% of Mayur's assigned workload** (`Stages 1–3 + Exp 4 Attack Suite`) and hands HariPrannav clean, drop-in `.npz` bundles and an isolated, in-memory attack engine. Crucially, visual inspection of median-Dice lesions in `exp2_roi_guard_overlay.png` uncovered a textbook ultrasound DIP insight: a `35×35` adaptive Gaussian window fits *inside* large hypoechoic masses, making the lesion center match its own local mean so only the thin dark posterior shadow rim fires. Reporting this honestly validates why the paper evaluates **both Auto-ROI and GT-ROI tracks**.
+
+## 3. Core Code Concepts Explained Simply
+- **Key Functions / Methods:**
+  - `segment_watershed_roi`: strictly unsupervised watershed (never reads GT masks!), masks out pure-black BrEaST sector corners via eroded `img_raw_u8 > 5`, and picks the top interior dark blob using a gentle spatial/intensity prior.
+  - `compute_guard_bbox`: corner-clamped `m = 4 px` box ensuring zero edge shift near `x = 0` or `y = 0`.
+  - `jpeg_roundtrip_in_memory`: `cv2.imencode('.jpg', ...)` + `cv2.imdecode(..., IMREAD_GRAYSCALE)` keeps JPEG attacks RAM-only and bit-reproducible.
+  - `apply_attack_suite`: guarantees exact row-major `[Q1=TL, Q2=TR, Q3=BL, Q4=BR]` tampering with **zero collateral edits** outside flagged quadrants (verified pixel-by-pixel in `test_attacks.py`).
+- **Time & Space Complexity:**
+  - Stage 3 segmentation + compressed bundle export: ~16 scans/sec on CPU (~53s for `871` scans), `217 MB` bundles on disk (`~398 MB` total under `data/processed/`).
+  - Attack suite per scan: 16 in-memory transforms on `256×256` `uint8`, milliseconds per scan.
+- **Why Not the Naive Way?**
+  - *Writing JPEG attacks to temp files:* Slow, messy, risks stale artifacts and cross-platform path bugs.
+  - *Cherry-picking high-Dice lesions for figures:* Hides classical watershed's real weakness on diffuse masses; selecting the **median-Dice** scan per group is scientifically honest and directly supports the dual-track design.
+  - *Skipping a black-sector mask on BrEaST:* Curved scanner corners equal `0`, causing adaptive thresholding to mistake background margins for dark tumors.
+
+## 4. Viva / Interview Quick-Check
+1. **Q:** Why did classical `blockSize=35` adaptive-threshold watershed get low median Dice (`0.00`) in `outputs/tables/exp2_seg_dice.csv`?
+   **A:** Large hypoechoic tumors exceed `35×35 px`, so the local Gaussian mean inside the mass equals the tumor intensity itself; thin dark posterior shadows or tissue folds trigger stronger local contrast, motivating our GT-ROI upper-bound track alongside Auto-ROI.
+2. **Q:** Why does `src/attacks.py` require `uint8` `[0, 255]` images while Stage 4 expects `float32` `[0, 1]`?
+   **A:** JPEG compression (`cv2.imencode`) natively operates on 8-bit integers; keeping watermarking & attacks in `uint8` avoids repeated float↔int rounding drift before Stage 5 computes BER/NC and quadrant pHash distances.
+3. **Q:** How does `test_attacks.py` prove localization ground truth is trustworthy?
+   **A:** It checks pixel-level `arr != img` inside all 4 quadrants and asserts tampered attacks edit **every flagged quadrant** and modify **zero pixels** inside unflagged quadrants.

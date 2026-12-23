@@ -1,7 +1,7 @@
 *Instructions for AI Assistant (Antigravity): Always read this file at the start of a session and update it at the end of a session. Do not overwrite historical completed tasks, append to them.*
 
 ## 🧠 Current Status
-- **Project Phase:** Phases 1–3 (Stages 1 & 2) Complete → Ready to start Phase 4 (`src/stage3_segment.py`)
+- **Project Phase:** **Mayur's scope COMPLETE (Phases 1–4b: Stages 1–3 + Exp 4 Attack Engine)** → Ready for handoff to HariPrannav (Phase 5+: `stage4_cad.py`, `stage5_wm.py`, `stats_eval.py`)
 - **Last Updated:** 2026-12-23
 
 ## ✅ Completed Tasks
@@ -21,14 +21,19 @@
 - Implemented and ran `src/stage2_restore.py` (`--seed 42 --synth-per-group 20`): generated `871` restored `.npz` shards (`125 MB` under `data/processed/restored/`), `outputs/tables/exp1_despeckle_noref.csv`, `outputs/tables/exp1_despeckle_synthetic.csv`, `outputs/tables/exp1_per_scan_metrics.csv`, `outputs/stage2_summary.json`, `outputs/figures/exp1_despeckle_grid.png`, and `outputs/figures/exp2_order_ablation.png`.
 - Verified Exp 1/2 key numbers: ALL (`n=871`) `despeckled` ENL `293.65` (med `185.30`), EPI `0.5644` (vs Frost `0.1426`), CNR `1.0095` (vs Raw `0.9146`); synthetic `L=8` PSNR `25.00 dB` (+6.0 dB vs noisy `19.00 dB`), SSIM `0.6788`; `D→C` beats `C→D` in synthetic SSIM across all 3 levels (`L=4`: `0.4873` vs `0.4791`; `L=8`: `0.5632` vs `0.5513`; `L=16`: `0.6168` vs `0.6124`).
 - Caught and fixed zero-subband `NaN` in `bayes_shrink_soft_threshold` via `tests/test_stage2_restore.py`, fixed test referencing dropped `busi_normal_001`, and polished figure spacing (`exp1_despeckle_grid.png`, `exp2_order_ablation.png`). Total suite: **`10/10` tests passing in `2.598s`**.
+- Pushed Stage 2 + updated docs to `origin/main` (commit `f6aa41a`).
+- Implemented and ran `src/stage3_segment.py` (`--block-size 35 --adaptive-c 10 --guard-margin 4`): wrote `871` unified handoff bundles (`217 MB`) under `data/processed/bundles/{BUSI,BrEaST}/<scan_id>.npz` matching HariPrannav's exact spec (`float32` images, `uint8` masks, `int32` boxes), `outputs/tables/exp2_seg_dice.csv`, `outputs/stage3_summary.json`, and `outputs/figures/exp2_roi_guard_overlay.png` (visually polished & verified).
+- Honest Stage 3 watershed metrics (ALL `777` lesions, `0` fallbacks): BUSI Dice `0.1361` (med `0.0005`, IoU `0.0928`), BrEaST Dice `0.1594` (med `0.0000`, IoU `0.1095`), ALL Dice `0.1437` (IoU `0.0982`), median guarded NROI `0.9385` Auto / `0.8947` GT, top-border collisions `2` Auto / `6` GT. Visual inspection confirmed `blockSize=35` inside large masses catches dark posterior shadow rims instead of lesion interiors — proving why the report includes both Auto-ROI and GT-ROI tracks.
+- Implemented and smoke-tested `src/attacks.py` exposing `apply_attack_suite(img_wm, bbox, seed=42)` (`16` deterministic attacks incl. strictly in-memory JPEG QF 90/75/50, Gauss σ `0.01–0.03`, single & combo quadrant copy-move/erase); fixed string-typed CSV filter bug; generated `outputs/figures/exp4_attack_grid.png` and `outputs/attacks_smoke_summary.json`.
+- Wrote `tests/test_stage3_segment.py` and `tests/test_attacks.py`. Full test suite: **`15/15` passing in `2.460s`**.
 
 ## 🚧 Active File / Current Focus
-- Stage 1 (`src/stage1_ingest.py`) and Stage 2 (`src/stage2_restore.py`) are complete and tested (`10/10` OK). Ready to build Stage 3 (`src/stage3_segment.py`: adaptive morphological watershed, Normal central `50%×50%` ROI, and corner-clamped `m = 4 px` guard box `B_guard`).
+- All of **Mayur R Keni's (`24BCE0686`)** deliverables per `docs/project-workload-handoff-specification.md` (Stages 1–3 + `src/attacks.py` + unified bundles + unit tests) are complete and verified locally. Ready to commit/push Stage 3 + Attack Engine and hand off to HariPrannav (`stage4_cad.py`, `stage5_watermark.py`, `eval_stats.py`).
 
 ## 🎯 Next Steps (Immediate)
-1. Implement `src/stage3_segment.py` (Gaussian adaptive threshold `blockSize=35`, open `disk(3)`, close `disk(5)`, distance-transform watershed; Dice/IoU vs GT-ROI; `B_guard` & `M_NROI`).
-2. Write unit tests `tests/test_stage3_segment.py` verifying binary masks, corner-clamped `m = 4 px` guard boxes, and Normal ROI invariant.
-3. Proceed to Stage 4 (`src/stage4_cad.py`: GLCM/LBP + feature-gated XGBoost & whole-image CPU CNN comparing Unwatermarked / `D→C` / `C→D` / Auto-ROI vs GT-ROI).
+1. Commit & push Stage 3, `src/attacks.py`, new tests, figures, and updated docs (decide whether to also commit `docs/project-workload-handoff-specification.md`).
+2. Share `data/processed/bundles/{BUSI,BrEaST}/<scan_id>.npz` (`217 MB`, gitignored) out-of-band with HariPrannav, or let him run Stages 1–3 locally from the zips.
+3. HariPrannav implements Stages 4–5 (`stage4_cad.py`, `stage5_watermark.py`, `eval_stats.py`) consuming the unified bundles + `attacks.apply_attack_suite`.
 
 ## 📝 Developer Notes & Context
 - **Environment:** WSL2 (Linux), CPU-only, `.venv` Python `3.14.4`. Always run scripts with `.venv/bin/python` (or `source .venv/bin/activate`).

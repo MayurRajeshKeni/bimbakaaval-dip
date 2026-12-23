@@ -69,7 +69,11 @@ sequenceDiagram
 | `data/processed/restored/<scan_id>.npz` | Compressed NumPy archive | `871` files (`125 MB` total; keys: `img_despeckled_u8`, `img_final_u8`, `img_inv_clahe_first_u8`); gitignored | `stage2_restore.py` | Stages 3–5 |
 | `outputs/tables/exp1_*.csv` | CSV tables | `exp1_despeckle_noref.csv` (21 rows), `exp1_despeckle_synthetic.csv` (21 rows), `exp1_per_scan_metrics.csv` | `stage2_restore.py` | Report / Exp 2 CAD |
 | `outputs/stage2_summary.json` | JSON report | Stage 2 parameters, no-reference & synthetic L=8 summaries | `stage2_restore.py` | Audits / docs |
-| `outputs/figures/*` | PNG / PDF plots | Publication figures (Stages 1–2 generated; Stages 3–5 planned) | Stages 1–5 & eval | Report / IEEE paper |
+| `data/processed/bundles/{BUSI,BrEaST}/<scan_id>.npz` | Compressed NumPy archive | `871` unified handoff bundles (`217 MB`; matches teammate spec keys verbatim); gitignored | `stage3_segment.py` | `stage4_cad.py`, `stage5_watermark.py`, `attacks.py` |
+| `outputs/tables/exp2_seg_dice.csv` | CSV table | `871` rows: Auto-ROI Dice/IoU vs GT-ROI, bboxes, NROI area fracs, top-border collisions, fallback flags | `stage3_segment.py` | Report / Stage 4–5 |
+| `outputs/stage3_summary.json` | JSON report | Stage 3 parameters, BUSI/BrEaST/ALL Dice & IoU stats, NROI medians, collision counts | `stage3_segment.py` | Audits / docs |
+| `outputs/attacks_smoke_summary.json` | JSON report | `16` Exp 4 attacks smoke-test PSNR vs clean & GT tampered quadrant flags | `attacks.py` | Audits / docs |
+| `outputs/figures/*` | PNG / PDF plots | Publication figures (Stages 1–3 & Exp 4 attack grid generated; Stages 4–5 eval planned) | Stages 1–5 & eval | Report / IEEE paper |
 | `outputs/checkpoints/*` *(planned)* | PyTorch `.pt` / XGBoost | Per-fold weights; gitignored | `stage4_cad.py` | Exp 3 eval |
 
 ### Per-Scan `.npz` Keys (`data/processed/<scan_id>.npz`)
@@ -81,6 +85,17 @@ sequenceDiagram
 | `orig_hw` | `int32` | `(2,)` | Source `(height, width)` before resizing |
 | `gt_bbox_xywh` | `int32` | `(4,)` | Tight `(x, y, w, h)` on `256×256`; `(64, 64, 128, 128)` for Normal; `(-1, -1, -1, -1)` for excluded BrEaST normal |
 | `gt_guard_xywh` | `int32` | `(4,)` | Corner-clamped `m = 4 px` guard box `(x1, y1, x2 - x1, y2 - y1)` |
+
+### Unified Handoff Bundle Keys (`data/processed/bundles/{BUSI,BrEaST}/<scan_id>.npz`)
+Designed for direct drop-in handoff to Stages 4–5 (`docs/project-workload-handoff-specification.md`):
+- Images (`float32`, `(256, 256)`, `[0.0, 1.0]`): `img_raw`, `img_despeckled`, `img_despeckle_first`, `img_clahe_first`
+- Binary masks (`uint8`, `(256, 256)`, `{0, 1}`): `m_roi_auto`, `m_roi_gt`, `m_nroi_auto`, `m_nroi_gt`
+- Bounding boxes (`int32`, `(4,)`, `(x, y, w, h)`): `bbox_auto`, `bbox_gt`, `guard_auto`, `guard_gt`
+
+### Exp 4 Attack Engine Contract (`src/attacks.py`)
+`apply_attack_suite(img_wm: uint8[256,256], bbox: (x,y,w,h), seed=42) -> dict[str, tuple[uint8[256,256], bool[4]]]`
+- `16` deterministic attacks: `clean`, `jpeg_qf90/75/50` (strictly in-memory `cv2.imencode`/`imdecode`), `gauss_sigma_0.01/0.02/0.03`, `copymove_q1..q4`, `erase_q1..q4`, `combo_cm_q1_erase_q4`.
+- Boolean quadrant flags ordered row-major `[Q1=TL, Q2=TR, Q3=BL, Q4=BR]`; tamper edits verified zero collateral drift into unflagged quadrants.
 
 ### Master Manifest Columns (`data/splits/manifest.csv`)
 `scan_id`, `dataset`, `split_role` (`cv` | `external_test` | `excluded`), `orig_class`, `label_3class` (`0=normal, 1=benign, 2=malignant, -1=excluded/unknown`), `label_2class` (`0=benign, 1=malignant, -1=normal/excluded/unknown`), `is_normal`, `image_zip_path`, `mask_zip_paths`, `npz_path`, `orig_h`, `orig_w`, `img_mode`, `has_color_channels`, `n_raw_masks`, `is_multi_mask`, `n_other_masks`, `sha256`, `phash_64`, `dup_group_id`, `dup_conflict_class`, `keep_for_eval`, `exclude_reason`, `fold` (`0..4` or `-1`), `gt_bbox_x`, `gt_bbox_y`, `gt_bbox_w`, `gt_bbox_h`, `guard_bbox_x`, `guard_bbox_y`, `guard_bbox_w`, `guard_bbox_h`, `gt_mask_area_px`, `gt_bbox_area_frac`, `nroi_area_frac`, `pixel_size`, `birads`, `verification`.

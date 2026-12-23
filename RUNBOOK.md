@@ -79,7 +79,7 @@ Get-ChildItem data\raw\
 
 ## Testing & Build Verification
 
-Stage 1–2 unit tests (`tests/test_stage1_ingest.py` + `tests/test_stage2_restore.py`, `10/10` passing in `2.598s`) verify schema contracts, BrEaST labels, multi-mask handling, corner-clamped guard boxes, zero cross-fold pHash leakage, filter stability/determinism, and restored `.npz`/table outputs:
+Stage 1–3 & Attack Suite unit tests (`tests/test_stage1_ingest.py`, `tests/test_stage2_restore.py`, `tests/test_stage3_segment.py`, `tests/test_attacks.py`, **`15/15` passing in `2.460s`**) verify schema contracts, BrEaST labels, multi-mask handling, corner-clamped guard boxes, zero cross-fold pHash leakage, filter stability/determinism, unified handoff bundles, and zero-leakage quadrant tampering:
 
 **Linux / macOS / WSL2:**
 ```bash
@@ -103,14 +103,17 @@ Stage 1–2 unit tests (`tests/test_stage1_ingest.py` + `tests/test_stage2_resto
 
 # Stage 2 (implemented & verified): Despeckle-first restoration + Exp 1 (Lee/Frost/SRAD) & Exp 2 order ablation
 .venv/bin/python src/stage2_restore.py --seed 42 --synth-per-group 20
+
+# Stage 3 (implemented & verified): Adaptive watershed + B_guard (m=4 px) + unified handoff bundles
+.venv/bin/python src/stage3_segment.py --block-size 35 --adaptive-c 10 --guard-margin 4
+
+# Exp 4 Attack Engine smoke test & visual grid (implemented & verified)
+.venv/bin/python src/attacks.py --seed 42
 ```
 
-> Commands below are planned CLI interfaces and are **not runnable yet** until each script is implemented.
+> Commands below are planned CLI interfaces (HariPrannav's scope) and are **not runnable yet** until implemented.
 
 ```bash
-# Stage 3: Adaptive watershed + guarded B_guard (m=4 px) ROI/NROI partitioning
-.venv/bin/python src/stage3_segment.py --guard-margin 4
-
 # Stage 4: Radiomic ML (XGBoost) & whole-image CNN (BUSI 5-fold CV + BrEaST 2-class)
 .venv/bin/python src/stage4_cad.py
 

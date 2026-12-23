@@ -91,24 +91,32 @@ bimbakaaval-dip/
 │   └── Paper_on_datasetofbreastultrasoundimages.pdf
 ├── data/
 │   ├── raw/                   # Read-only source zip archives & BrEaST xlsx (gitignored)
-│   ├── processed/             # 1,036 raw .npz (57 MB) + 871 restored .npz (125 MB, gitignored)
+│   ├── processed/             # Raw (57 MB), restored (125 MB) & unified bundles (217 MB, gitignored)
 │   └── splits/
 │       └── manifest.csv       # 1,036-row auditable split & dedup manifest
 ├── src/
 │   ├── stage1_ingest.py       # Implemented (BUSI/BrEaST ingest, dedup, 5-fold CV)
-│   └── stage2_restore.py      # Implemented (Log-Wiener+Haar, CLAHE, Lee/Frost/SRAD)
+│   ├── stage2_restore.py      # Implemented (Log-Wiener+Haar, CLAHE, Lee/Frost/SRAD)
+│   ├── stage3_segment.py      # Implemented (Watershed, B_guard m=4 px, handoff bundles)
+│   └── attacks.py             # Implemented (16-attack in-memory JPEG/noise/tamper suite)
 ├── tests/
 │   ├── test_stage1_ingest.py  # 6/6 contract & anti-leakage tests
-│   └── test_stage2_restore.py # 4/4 filter stability & artifact tests
+│   ├── test_stage2_restore.py # 4/4 filter stability & artifact tests
+│   ├── test_stage3_segment.py # 3/3 bundle dtype & guard-clamp tests
+│   └── test_attacks.py        # 2/2 attack determinism & quadrant isolation tests
 └── outputs/
     ├── stage1_summary.json    # Structured Stage 1 run summary
     ├── stage2_summary.json    # Structured Stage 2 run summary
-    ├── tables/                # Exp 1 no-ref, synthetic & per-scan CSVs
+    ├── stage3_summary.json    # Structured Stage 3 run summary
+    ├── attacks_smoke_summary.json
+    ├── tables/                # exp1_*.csv + exp2_seg_dice.csv
     └── figures/
         ├── stage1_dedup_audit.png
         ├── stage1_conflict_samples.png
         ├── exp1_despeckle_grid.png
-        └── exp2_order_ablation.png
+        ├── exp2_order_ablation.png
+        ├── exp2_roi_guard_overlay.png
+        └── exp4_attack_grid.png
 ```
 
 ---
@@ -118,13 +126,11 @@ bimbakaaval-dip/
 > **Academic Research Disclaimer:** Evaluated strictly on public research datasets (BUSI, BrEaST). Not a clinical medical device; do not store patient-identifiable data or expose raw archives publicly.
 
 **Verified Status Snapshot (2026-12-23):**
-- **Stage 1 complete (`src/stage1_ingest.py`):** `1,036` raw `.npz` archives (`57 MB`) + `data/splits/manifest.csv`.
-  - `BUSI`: `780` raw → **`619` retained** (`332` benign, `193` malignant, `94` normal; `8` cross-class conflict clusters / `18` dropped + `143` same-class dropped at `T_dup = 4`; `0` cross-fold `d ≤ 4` leaks).
-  - `BrEaST`: `256` raw → **`252` external test** (`154` benign, `98` malignant; `4` normal excluded; `0` cross-dataset pHash hits).
-- **Stage 2 complete (`src/stage2_restore.py`):** `871` restored `.npz` archives (`125 MB`) + Exp 1/2 CSV tables & figures.
-  - Pure `Log-Wiener+Haar` (ALL `n=871`): ENL `293.65` (med `185.30`) vs Raw `60.17` (med `39.86`), EPI `0.5644` vs Frost `0.1426`, CNR `1.0095` vs Raw `0.9146`; Synthetic `L=8` PSNR `25.00 dB` (+6.0 dB vs noisy `19.00 dB`), SSIM `0.6788` (+0.227 vs noisy `0.4517`).
-  - Order ablation synthetic SSIM: `Despeckle→CLAHE` beats `CLAHE→Despeckle` at all tested levels (`L=4`: `0.4873` vs `0.4791`; `L=8`: `0.5632` vs `0.5513`; `L=16`: `0.6168` vs `0.6124`).
-- **Tests:** `10/10` passing in `2.598s` (`python -m unittest discover -s tests -v`).
-- **Stages 3–5 & CAD/watermark benchmarks:** `(pending benchmark)`.
+- **Mayur's full scope COMPLETE — Stages 1–3 + Exp 4 Attack Suite (`15/15` tests passing in `2.460s`):**
+  - **Stage 1 (`src/stage1_ingest.py`):** `1,036` raw `.npz` (`57 MB`) + `data/splits/manifest.csv`. BUSI `780 → 619` (`332B / 193M / 94N`; `8` conflict clusters dropped at `T_dup=4`; `0` cross-fold leaks). BrEaST `256 → 252` (`154B / 98M`; `4` normals excluded; `0` cross-dataset hits).
+  - **Stage 2 (`src/stage2_restore.py`):** `871` restored `.npz` (`125 MB`) + Exp 1/2 CSVs & figures. Pure `Log-Wiener+Haar`: ENL `293.65` vs Raw `60.17`, EPI `0.5644` vs Frost `0.1426`, CNR `1.0095` vs Raw `0.9146`, synth `L=8` PSNR `25.00 dB` / SSIM `0.6788`. `D→C` beats `C→D` in synth SSIM at `L=4, 8, 16`.
+  - **Stage 3 (`src/stage3_segment.py`):** `871` unified handoff bundles (`217 MB`, `data/processed/bundles/{BUSI,BrEaST}/<scan_id>.npz`) + `outputs/tables/exp2_seg_dice.csv` + `exp2_roi_guard_overlay.png`. Classical `blockSize=35` watershed Dice: BUSI `0.1361` (med `0.0005`), BrEaST `0.1594` (med `0.0000`), ALL `0.1437` (`0` fallbacks, median NROI `0.939` Auto / `0.895` GT) — empirically motivating the GT-ROI track.
+  - **Attack Suite (`src/attacks.py`):** `apply_attack_suite(img_wm, bbox, seed=42)` verified across `16` deterministic attacks (in-memory JPEG QF 90/75/50, Gauss σ `0.01–0.03`, single & multi-quadrant copy-move/erase) + `exp4_attack_grid.png`.
+- **HariPrannav's scope (Stages 4–5 & `stats_eval.py`):** `(pending benchmark)`.
 
 See [RUNBOOK.md](./RUNBOOK.md) for full Windows (PowerShell) and Linux/macOS/WSL2 setup, health checks, and troubleshooting.

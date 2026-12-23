@@ -26,11 +26,18 @@
 * [x] Save `871` restored `256×256` `.npz` artifacts (`125 MB`), `outputs/tables/exp1_*.csv`, `outputs/figures/exp1_despeckle_grid.png`, and `outputs/figures/exp2_order_ablation.png` (`10/10` unit tests passing)
 
 ## Phase 4: Stage 3 — Adaptive Watershed & Guarded ROI Partitioning (`m = 4 px`)
-**Goal:** Produce Auto-Watershed ROI masks, GT-ROI tracks, and corner-clamped `m = 4 px` guard boxes `B_guard` / `M_NROI`.
-* [ ] Implement `src/stage3_segment.py` (Gaussian adaptive threshold `blockSize=35`, open `disk(3)`, close `disk(5)`, distance-transform watershed; fixed `(64, 64, 128, 128)` for Normal)
-* [ ] Implement corner-clamped `B_guard` (`x1=max(0, x-4), ...`) and `M_NROI` outside `B_guard`
-* [ ] Report Auto-ROI Dice/IoU vs. GT-ROI on lesion scans and flag oversized `gt_bbox_area_frac` / top-border collisions
-* [ ] Generate `outputs/figures/exp2_roi_guard_overlay.png`
+**Goal:** Produce Auto-Watershed ROI masks, GT-ROI tracks, corner-clamped `m = 4 px` guard boxes `B_guard` / `M_NROI`, and unified handoff bundles for Stages 4–5.
+* [x] Implement `src/stage3_segment.py` (Gaussian adaptive threshold `blockSize=35`, valid-sector mask, open `disk(3)`, close `disk(5)`, distance-transform watershed; fixed `(64, 64, 128, 128)` for Normal)
+* [x] Implement corner-clamped `B_guard` (`x1=max(0, x-4), ...`) and `M_NROI` outside `B_guard`
+* [x] Export `871` unified handoff bundles (`217 MB`) under `data/processed/bundles/{BUSI,BrEaST}/<scan_id>.npz` matching teammate handoff schema (`float32` images, `uint8` masks, `int32` boxes)
+* [x] Report Auto-ROI Dice/IoU vs. GT-ROI (`outputs/tables/exp2_seg_dice.csv`: ALL mean Dice `0.1437`, IoU `0.0982`, `0` fallbacks, median NROI `0.939` Auto / `0.895` GT) + top-border collisions (`2` Auto / `6` GT)
+* [x] Generate `outputs/figures/exp2_roi_guard_overlay.png` + `tests/test_stage3_segment.py`
+
+## Phase 4b: Exp 4 Attack Engine (Mayur's Final Deliverable)
+**Goal:** Provide deterministic, strictly in-memory telemedicine attack & quadrant-tamper suite for HariPrannav's Stage 5 verifier.
+* [x] Implement `src/attacks.py` exposing `apply_attack_suite(img_wm, bbox, seed=42)` (`16` attacks: clean, JPEG QF 90/75/50 in-memory, Gauss σ `0.01–0.03`, single/combo quadrant copy-move & lesion erasure)
+* [x] Smoke-test CLI on `busi_malignant_013` + emit `outputs/figures/exp4_attack_grid.png` & `outputs/attacks_smoke_summary.json`
+* [x] Verify `tests/test_attacks.py` (zero collateral edits outside flagged quadrants; full suite **`15/15` passing in `2.460s`**)
 
 ## Phase 5: Stage 4 — Radiomic ML & Whole-Image CNN Baselines
 **Goal:** Build leakage-free 3-class and 2-class CAD models evaluated on both Auto-ROI and GT-ROI tracks.

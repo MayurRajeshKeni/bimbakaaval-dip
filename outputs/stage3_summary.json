@@ -1,0 +1,63 @@
+{
+  "stage": "stage3_segment",
+  "status": "ok",
+  "exit_code": 0,
+  "warnings": [],
+  "error": null,
+  "counts": {
+    "bundles_written": 871,
+    "normal_scans_fixed_roi": 94,
+    "lesion_scans": 777,
+    "params": {
+      "block_size": 35,
+      "adaptive_c": 10,
+      "guard_margin": 4
+    },
+    "metrics": {
+      "BUSI_lesions": {
+        "n": 525,
+        "dice_mean": 0.1361,
+        "dice_median": 0.0005,
+        "dice_std": 0.2195,
+        "iou_mean": 0.0928,
+        "iou_median": 0.0003,
+        "fallback_count": 0,
+        "auto_nroi_frac_median": 0.9379,
+        "gt_nroi_frac_median": 0.8833,
+        "auto_top_collisions": 1,
+        "gt_top_collisions": 4
+      },
+      "BrEaST_lesions": {
+        "n": 252,
+        "dice_mean": 0.1594,
+        "dice_median": 0.0,
+        "dice_std": 0.2364,
+        "iou_mean": 0.1095,
+        "iou_median": 0.0,
+        "fallback_count": 0,
+        "auto_nroi_frac_median": 0.9394,
+        "gt_nroi_frac_median": 0.9145,
+        "auto_top_collisions": 1,
+        "gt_top_collisions": 2
+      },
+      "ALL_lesions": {
+        "n": 777,
+        "dice_mean": 0.1437,
+        "dice_median": 0.0,
+        "dice_std": 0.2252,
+        "iou_mean": 0.0982,
+        "iou_median": 0.0,
+        "fallback_count": 0,
+        "auto_nroi_frac_median": 0.9385,
+        "gt_nroi_frac_median": 0.8947,
+        "auto_top_collisions": 2,
+        "gt_top_collisions": 6
+      }
+    }
+  },
+  "artifacts": {
+    "bundles_dir": "data/processed/bundles",
+    "seg_dice_csv": "outputs/tables/exp2_seg_dice.csv",
+    "overlay_figure": "outputs/figures/exp2_roi_guard_overlay.png"
+  }
+}
