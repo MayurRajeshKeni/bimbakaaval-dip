@@ -20,10 +20,10 @@
 
 ## Phase 3: Stage 2 — Despeckle-First Restoration & Exp 1/2 Baselines
 **Goal:** Implement homomorphic Log-Wiener + Haar DWT BayesShrink restoration, inverted-order ablation, and classical speckle filter baselines.
-* [ ] Implement `src/stage2_restore.py` with `ln(I+ε) → 5×5 Wiener → Haar DWT BayesShrink → IDWT → exp − ε → CLAHE (8×8)`
-* [ ] Implement Lee, Frost, and SRAD baselines plus inverted `CLAHE → Despeckle` pipeline
-* [ ] Benchmark no-reference ENL, EPI, CNR on BUSI/BrEaST and PSNR/SSIM on synthetic multiplicative speckle (Exp 1)
-* [ ] Save restored `256×256` artifacts and `outputs/figures/exp1_despeckle_grid.png`
+* [x] Implement `src/stage2_restore.py` with `ln(I+ε) → 5×5 Wiener → Haar DWT BayesShrink → IDWT → exp − ε → CLAHE (8×8)` (incl. zero-subband NaN guard in BayesShrink)
+* [x] Implement Lee, Frost, and SRAD baselines plus inverted `CLAHE → Despeckle` pipeline
+* [x] Benchmark no-reference ENL, EPI, CNR on BUSI/BrEaST (`n=871`, lesions `n=777`) and PSNR/SSIM on synthetic multiplicative Gamma speckle (`L ∈ {4, 8, 16}`, `n=100` stratified)
+* [x] Save `871` restored `256×256` `.npz` artifacts (`125 MB`), `outputs/tables/exp1_*.csv`, `outputs/figures/exp1_despeckle_grid.png`, and `outputs/figures/exp2_order_ablation.png` (`10/10` unit tests passing)
 
 ## Phase 4: Stage 3 — Adaptive Watershed & Guarded ROI Partitioning (`m = 4 px`)
 **Goal:** Produce Auto-Watershed ROI masks, GT-ROI tracks, and corner-clamped `m = 4 px` guard boxes `B_guard` / `M_NROI`.

@@ -52,7 +52,8 @@ No web routes exist. Static figure & CLI output views map 1:1 to real pipeline s
 |---|---|---|---|---|
 | Stage 1 Dedup & Split Audit | `outputs/figures/stage1_dedup_audit.png` | Implemented | `stage1_ingest.py` | Raw vs retained counts, `T_dup` sensitivity, 5-fold class distribution, bbox coverage |
 | Stage 1 Conflict Spot-Check | `outputs/figures/stage1_conflict_samples.png` | Implemented | `stage1_ingest.py` | Visual grid of all 8 dropped BUSI cross-class pHash conflict clusters (18 scans) |
-| Exp 1 Despeckling Comparison | `outputs/figures/exp1_despeckle_grid.png` | Planned | `stage2_restore.py` | Raw vs Lee vs Frost vs SRAD vs Log-Wiener+Haar+CLAHE + ENL/EPI/CNR |
-| Exp 2 Order & Watershed Overlay | `outputs/figures/exp2_roi_guard_overlay.png` | Planned | `stage3_segment.py` | Auto-Watershed vs GT-ROI contour + `m = 4 px` `B_guard` rectangle |
+| Exp 1 Despeckling Comparison | `outputs/figures/exp1_despeckle_grid.png` | Implemented | `stage2_restore.py` | Raw vs Lee vs Frost vs SRAD vs Log-Wiener+Haar vs D→C + ENL/EPI/PSNR bars |
+| Exp 2 Order Ablation | `outputs/figures/exp2_order_ablation.png` | Implemented | `stage2_restore.py` | Raw vs D→C vs C→D + `|D→C − C→D|` diff map + paired ENL/CNR boxplots |
+| Exp 2 Watershed Overlay | `outputs/figures/exp2_roi_guard_overlay.png` | Planned | `stage3_segment.py` | Auto-Watershed vs GT-ROI contour + `m = 4 px` `B_guard` rectangle |
 | Exp 3 Equivalence (TOST / CI) | `outputs/figures/exp3_tost_equivalence.png` | Planned | `eval_stats.py` | Paired Δ accuracy/F1 with 95% CIs against `±2%` and `±3%` equivalence bands |
 | Exp 4 JPEG vs Quadrant Tamper Demo | `outputs/figures/exp4_tamper_localization.png` | Planned | `stage5_watermark.py` | Original, `I_wm`, JPEG QF50 (PASS), quadrant splice/erasure (FLAGGED 2×2 map) |

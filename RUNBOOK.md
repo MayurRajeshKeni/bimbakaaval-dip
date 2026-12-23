@@ -79,7 +79,7 @@ Get-ChildItem data\raw\
 
 ## Testing & Build Verification
 
-Stage 1 unit tests (`tests/test_stage1_ingest.py`, `6/6` passing in `2.315s`) verify schema contracts, BrEaST labels, multi-mask handling, corner-clamped guard boxes, and zero cross-fold pHash leakage:
+Stage 1–2 unit tests (`tests/test_stage1_ingest.py` + `tests/test_stage2_restore.py`, `10/10` passing in `2.598s`) verify schema contracts, BrEaST labels, multi-mask handling, corner-clamped guard boxes, zero cross-fold pHash leakage, filter stability/determinism, and restored `.npz`/table outputs:
 
 **Linux / macOS / WSL2:**
 ```bash
@@ -100,14 +100,14 @@ Stage 1 unit tests (`tests/test_stage1_ingest.py`, `6/6` passing in `2.315s`) ve
 ```bash
 # Stage 1 (implemented & verified): Ingest from zips, pHash dedup (T_dup=4), 5-fold CV manifest
 .venv/bin/python src/stage1_ingest.py --t-dup 4 --guard-margin 4 --seed 42
+
+# Stage 2 (implemented & verified): Despeckle-first restoration + Exp 1 (Lee/Frost/SRAD) & Exp 2 order ablation
+.venv/bin/python src/stage2_restore.py --seed 42 --synth-per-group 20
 ```
 
 > Commands below are planned CLI interfaces and are **not runnable yet** until each script is implemented.
 
 ```bash
-# Stage 2: Despeckle-first restoration + Exp 1 (Lee/Frost/SRAD) & Exp 2 order ablation
-.venv/bin/python src/stage2_restore.py
-
 # Stage 3: Adaptive watershed + guarded B_guard (m=4 px) ROI/NROI partitioning
 .venv/bin/python src/stage3_segment.py --guard-margin 4
 

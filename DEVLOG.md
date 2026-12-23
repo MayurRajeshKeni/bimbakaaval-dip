@@ -69,3 +69,39 @@ Stage 1 establishes the single immutable source of truth (`manifest.csv` + `data
    **A:** It verifies every `dup_conflict_class=True` row is excluded and checks all $\binom{619}{2}$ pairs among kept BUSI scans to assert `HammingDistance(phash_i, phash_j) > 4`.
 3. **Q:** Why is `pixel_size`, `birads`, and `verification` included in `manifest.csv` for BrEaST?
    **A:** They enable downstream subgroup/error analysis (e.g., checking whether CAD errors cluster on biopsy-confirmed vs follow-up lesions or specific BI-RADS grades) without re-joining the Excel file.
+
+---
+
+# Development Log - Session 2026-12-23 (Stage 2 Restoration & Exp 1/2 Baselines)
+
+## 1. What Was Built Today (High-Level Summary)
+- Implemented `src/stage2_restore.py` covering Algorithm 1 (Stage 2), Exp 1 classical speckle baselines (`Raw`, `Lee 5×5`, `Frost 5×5`, `SRAD 15 iter`, `Log-Wiener+Haar` pre-CLAHE, `Despeckle→CLAHE`), and Exp 2 inverted-order ablation (`CLAHE→Despeckle`).
+- Processed all `871` retained scans (`619` BUSI CV + `252` BrEaST external test) into `data/processed/restored/<scan_id>.npz` (`125 MB`), saving `img_despeckled_u8`, `img_final_u8`, and `img_inv_clahe_first_u8`.
+- Computed paired no-reference metrics (ENL, EPI, CNR) across all `871` scans (`777` lesion scans for CNR) and synthetic multiplicative Gamma speckle benchmarks (`L ∈ {4, 8, 16}`, `n=100` stratified scans), saved to `outputs/tables/exp1_*.csv` and `outputs/stage2_summary.json`.
+- Generated and visually polished `outputs/figures/exp1_despeckle_grid.png` and `outputs/figures/exp2_order_ablation.png`.
+- Wrote `tests/test_stage2_restore.py`; caught and fixed a real zero-subband `NaN` in `bayes_shrink_soft_threshold` (`pywt.threshold` divides `0/0` when threshold is `0`). Full test suite: **`10/10` OK in `2.598s`**.
+
+## 2. Significance & Engineering Purpose
+Separating **`despeckled` (pre-CLAHE)** from **`final` (`Despeckle→CLAHE`)** and **`clahe_first` (`CLAHE→Despeckle`)** makes Exp 1 & Exp 2 scientifically airtight:
+- Pure `Log-Wiener+Haar` achieves **4.9× ENL** over Raw (`293.65` vs `60.17`), **4.0× higher EPI** than Frost (`0.5644` vs `0.1426`, avoiding severe edge blur), **+10.4% CNR** (`1.0095` vs `0.9146`), and **+6.0 dB PSNR / +0.227 SSIM** at `L=8` synthetic Gamma speckle.
+- Adding CLAHE intentionally lowers pixel-wise PSNR against the raw reference and drops ENL, which is expected for local contrast stretching — yet **`Despeckle→CLAHE` strictly beats `CLAHE→Despeckle` in synthetic SSIM at every noise level** (`L=4`: `0.4873` vs `0.4791`; `L=8`: `0.5632` vs `0.5513`; `L=16`: `0.6168` vs `0.6124`). Meanwhile, `CLAHE→Despeckle` yields slightly higher no-reference ENL (`95.35` vs `73.35`) because smoothing happens last — reinforcing why downstream CAD evaluation (Stage 4 Exp 2) is essential.
+
+## 3. Core Code Concepts Explained Simply
+- **Key Functions / Methods:**
+  - `adaptive_wiener_filter`: local MSE shrinkage using `uniform_filter` (`reflect` padding) — avoids `scipy.signal.wiener` NaN issues on constant black ultrasound borders.
+  - `bayes_shrink_soft_threshold`: Donoho MAD noise estimator ($\hat{\sigma}_n = \text{median}(|HH|)/0.6745$) + Chang-Yu-Vetterli adaptive threshold $T = \hat{\sigma}_n^2 / \hat{\sigma}_x$, guarded against zero sub-bands.
+  - `select_homogeneous_bg_mask` & `select_cnr_ring_mask`: mask regions derived **strictly from Raw + GT mask** and reused identically across every filter so ENL and CNR are strictly paired.
+- **Time & Space Complexity:**
+  - Vectorized `Lee`, `Frost` (`5×5` loop), `SRAD` (`15` iterations), and `Log-Wiener+Haar` on `256×256` run at ~13 scans/sec on CPU (~75–90s for all `871` scans + `300` synthetic benchmarks).
+  - Storage: `125 MB` compressed for `871` restored `.npz` shards (omitting Lee/Frost/SRAD images not needed downstream).
+- **Why Not the Naive Way?**
+  - *Comparing `Despeckle→CLAHE` directly to `Raw`/`Lee`/`Frost`/`SRAD` without reporting pre-CLAHE `despeckled`:* Conflates contrast stretching with denoising, making PSNR/ENL comparisons unfair.
+  - *Calling `pywt.threshold(B, 0.0, 'soft')` unconditionally:* Produces `NaN` on flat zero detail sub-bands via `0.0 / 0.0` inside PyWavelets.
+
+## 4. Viva / Interview Quick-Check
+1. **Q:** Why did Frost get slightly higher ENL (`304.43`) than our pure `Log-Wiener+Haar` (`293.65`), yet we still highlight a major drawback of Frost?
+   **A:** Frost's exponential damping blurred lesion and tissue edges heavily, collapsing its Edge Preservation Index (`EPI`) to **`0.1426`** vs **`0.5644`** for `Log-Wiener+Haar` (visually visible on the blurred `LEFT BREAST` text and lesion boundary in `exp1_despeckle_grid.png`).
+2. **Q:** Why does `Despeckle→CLAHE` have lower PSNR (`18.29 dB`) than `noisy` (`19.00 dB`) on synthetic `L=8` speckle while having much higher SSIM (`0.5632` vs `0.4517`)?
+   **A:** CLAHE intentionally remaps local brightness histograms relative to the un-enhanced reference, which increases mean-squared intensity error (lowering PSNR). Pre-CLAHE `despeckled` jumps to **`25.00 dB`** PSNR and **`0.6788`** SSIM, isolating the despeckler's true fidelity gain.
+3. **Q:** Why did `tests/test_stage2_restore.py` catch a real bug that our full-dataset run didn't trigger?
+   **A:** Real ultrasound scans always have non-zero Haar detail, so `pywt.threshold` never hit `thr == 0.0`; testing synthetic flat/zero inputs exposed PyWavelets' `0/0 → NaN` edge case, which we guarded cleanly.

@@ -66,8 +66,10 @@ sequenceDiagram
 | `data/processed/<scan_id>.npz` | Compressed NumPy archive | 1,036 files (`57 MB` total); gitignored | `stage1_ingest.py` | `stage2_restore.py`, `stage3_segment.py`, `stage4_cad.py` |
 | `data/splits/manifest.csv` | CSV table | 1,036 rows × 38 cols (780 BUSI + 256 BrEaST); persistent & auditable | `stage1_ingest.py` | Stages 2–5, statistical eval |
 | `outputs/stage1_summary.json` | JSON report | Stage 1 run metrics, `T_dup` curve, oversized/border warnings | `stage1_ingest.py` | Audits / docs |
-| `data/processed/restored/*.npz` *(planned)* | Compressed NumPy archive | 1 file per retained scan; gitignored | `stage2_restore.py` | Stages 3–5 |
-| `outputs/figures/*` | PNG / PDF plots | Publication figures (Stage 1 generated; Stages 2–5 planned) | Stages 1–5 & eval | Report / IEEE paper |
+| `data/processed/restored/<scan_id>.npz` | Compressed NumPy archive | `871` files (`125 MB` total; keys: `img_despeckled_u8`, `img_final_u8`, `img_inv_clahe_first_u8`); gitignored | `stage2_restore.py` | Stages 3–5 |
+| `outputs/tables/exp1_*.csv` | CSV tables | `exp1_despeckle_noref.csv` (21 rows), `exp1_despeckle_synthetic.csv` (21 rows), `exp1_per_scan_metrics.csv` | `stage2_restore.py` | Report / Exp 2 CAD |
+| `outputs/stage2_summary.json` | JSON report | Stage 2 parameters, no-reference & synthetic L=8 summaries | `stage2_restore.py` | Audits / docs |
+| `outputs/figures/*` | PNG / PDF plots | Publication figures (Stages 1–2 generated; Stages 3–5 planned) | Stages 1–5 & eval | Report / IEEE paper |
 | `outputs/checkpoints/*` *(planned)* | PyTorch `.pt` / XGBoost | Per-fold weights; gitignored | `stage4_cad.py` | Exp 3 eval |
 
 ### Per-Scan `.npz` Keys (`data/processed/<scan_id>.npz`)

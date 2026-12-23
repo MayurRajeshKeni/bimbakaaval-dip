@@ -1,0 +1,101 @@
+{
+  "stage": "stage2_restore",
+  "status": "ok",
+  "exit_code": 0,
+  "warnings": [],
+  "error": null,
+  "counts": {
+    "restored_scans": 871,
+    "lesion_scans_cnr": 777,
+    "synthetic_subset_scans": 100,
+    "params": {
+      "window": 5,
+      "clahe_clip": 2.0,
+      "srad_iter": 15,
+      "homo_eps": 0.00392156862745098,
+      "seed": 42
+    },
+    "noref_all_summary": {
+      "raw": {
+        "enl_mean": 60.1678,
+        "enl_median": 39.8632,
+        "epi_mean": 1.0,
+        "cnr_mean": 0.9146
+      },
+      "lee": {
+        "enl_mean": 210.5557,
+        "enl_median": 89.1452,
+        "epi_mean": 0.8805,
+        "cnr_mean": 0.9586
+      },
+      "frost": {
+        "enl_mean": 304.4346,
+        "enl_median": 199.131,
+        "epi_mean": 0.1426,
+        "cnr_mean": 1.022
+      },
+      "srad": {
+        "enl_mean": 192.9934,
+        "enl_median": 127.0558,
+        "epi_mean": 0.8564,
+        "cnr_mean": 0.9648
+      },
+      "despeckled": {
+        "enl_mean": 293.6486,
+        "enl_median": 185.3035,
+        "epi_mean": 0.5644,
+        "cnr_mean": 1.0095
+      },
+      "final": {
+        "enl_mean": 73.354,
+        "enl_median": 55.5205,
+        "epi_mean": 0.5294,
+        "cnr_mean": 0.9179
+      },
+      "clahe_first": {
+        "enl_mean": 95.3512,
+        "enl_median": 72.4276,
+        "epi_mean": 0.5569,
+        "cnr_mean": 0.9282
+      }
+    },
+    "synthetic_L8_summary": {
+      "clahe_first": {
+        "psnr_mean": 18.4755,
+        "ssim_mean": 0.5513
+      },
+      "despeckled": {
+        "psnr_mean": 25.0015,
+        "ssim_mean": 0.6788
+      },
+      "final": {
+        "psnr_mean": 18.2945,
+        "ssim_mean": 0.5632
+      },
+      "frost": {
+        "psnr_mean": 25.8571,
+        "ssim_mean": 0.6793
+      },
+      "lee": {
+        "psnr_mean": 25.7561,
+        "ssim_mean": 0.689
+      },
+      "noisy": {
+        "psnr_mean": 19.0017,
+        "ssim_mean": 0.4517
+      },
+      "srad": {
+        "psnr_mean": 24.4669,
+        "ssim_mean": 0.6589
+      }
+    }
+  },
+  "artifacts": {
+    "restored_dir": "data/processed/restored",
+    "noref_csv": "outputs/tables/exp1_despeckle_noref.csv",
+    "synthetic_csv": "outputs/tables/exp1_despeckle_synthetic.csv",
+    "per_scan_csv": "outputs/tables/exp1_per_scan_metrics.csv",
+    "exp1_figure": "outputs/figures/exp1_despeckle_grid.png",
+    "exp2_figure": "outputs/figures/exp2_order_ablation.png"
+  }
+}
